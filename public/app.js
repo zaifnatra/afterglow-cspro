@@ -1,36 +1,37 @@
 'use strict';
 
 const demoSource = './portrait.jpg';
-const looks = {
-  window: {
-    name: 'Window light',
-    description: 'Gentle contrast and restrained color for portraits in soft light.',
-    values: { lum: 2, contrast: -18, rgain: 4, ggain: -6, bgain: -3, hue: 0, sat: -14 },
-  },
-  flash: {
-    name: 'Direct flash',
-    description: 'Tamer yellows, less punch, and lower brightness for close flash.',
-    values: { lum: -27, contrast: -24, rgain: -8, ggain: -13, bgain: 10, hue: 0, sat: -27 },
-  },
-  mono: {
-    name: 'B&W',
-    description: 'Soft black and white with open shadows.',
-    values: { lum: 0, contrast: -20, rgain: 0, ggain: 0, bgain: 0, hue: 0, sat: -100 },
-  },
+const schema = {
+  lum: ['Brightness', -150, 150], contrast: ['Contrast', -50, 100],
+  sat: ['Saturation', -100, 50], hue: ['Hue', -60, 60],
+  rgain: ['Red', -100, 100], ggain: ['Green', -100, 100], bgain: ['Blue', -100, 100]
 };
+function recipe(name, description, lum=0, contrast=0, rgain=0, ggain=0, bgain=0, hue=0, sat=0) {
+  return {name, description, values:{lum, contrast, rgain, ggain, bgain, hue, sat}};
+}
+const looks = {
+  window: recipe('Everyday', 'Soft contrast and a little warmth for everyday portraits.', 4,-14,3,0,-3,0,-7),
+  flash: recipe('After Hours', 'Deeper blacks and warm midtones for nights with friends.', -4,9,4,0,-2,0,2),
+  mono: recipe('B&W', 'Soft monochrome with detail in the shadows.', 0,-20,0,0,0,0,-100),
+  blank: recipe('Neutral','Start from the original colors and build your own filter.')
+};
+const drafts = Object.fromEntries(Object.entries(looks).map(([id,look])=>[id,{...look.values}]));
 const slots = { std: 'Standard', vtg1: 'Vintage 1', vtg2: 'Vintage 2', bw: 'Black & White' };
 
-function settingsFor(look, strength, warmth) {
-  const amount = strength / 100;
-  const values = Object.fromEntries(
-    Object.entries(looks[look].values).map(([key, value]) => [key, Math.round(value * amount)])
-  );
-  if (look !== 'mono') {
-    values.rgain += warmth;
-    values.bgain -= warmth;
+function parseFilter(text) {
+  const result = {...looks.blank.values};
+  const seen = new Set();
+  for (const line of text.trim().split(/\r?\n/)) {
+    if (!line.trim()) continue;
+    const match = line.trim().match(/^([a-z]+)\s*:\s*([+-]?\d+(?:\.0+)?)$/i);
+    if (!match) throw Error();
+    const key = match[1].toLowerCase(), value = Number(match[2]);
+    if (!Object.hasOwn(schema,key) || seen.has(key) || value < schema[key][1] || value > schema[key][2]) throw Error();
+    result[key] = value;
+    seen.add(key);
   }
-  values.sat = Math.max(-100, values.sat);
-  return values;
+  if (seen.size !== Object.keys(schema).length) throw Error();
+  return result;
 }
 
 // Match the official CS Pro export layout, including the initial blank line.
@@ -40,8 +41,8 @@ function filterText(settings) {
 
 function renderLook(source, target, settings) {
   const { lum, contrast, rgain, ggain, bgain, sat } = settings;
-  const brightness = 1 + lum * (lum < 0 ? 0.4 : 0.88) / 150;
-  const separation = 1 + contrast * (contrast < 0 ? 0.2 / 50 : 0.5 / 100);
+  const brightness = 1 + lum / 150 * (lum < 0 ? 1-.6 : 1.88-1);
+  const separation = 1 + contrast / (contrast < 0 ? 50 : 100) * (contrast < 0 ? 1-.8 : .5);
   const gainStrength = (Math.abs(rgain) + Math.abs(ggain) + Math.abs(bgain)) / 300;
   const attenuation = 1 - 0.9 * gainStrength * (sat < 0 ? 1 + sat / 100 : 1);
   const colorAmount = 1 + sat * attenuation * (sat < 0 ? 0.01 : 0.03);
@@ -53,18 +54,23 @@ function renderLook(source, target, settings) {
     const table = new Uint8ClampedArray(256);
     for (let i = 0; i < 256; i++) {
       table[i] = 255 * Math.pow(i / 255, 1 / gamma);
-      table[i] = table[i] * brightness;
-      table[i] = (table[i] - 128) * separation + 128;
     }
     return table;
   }
-  const red = channel(rgain);
-  const green = channel(ggain);
-  const blue = channel(bgain);
-  for (let i = 0; i < source.length; i += 4) {
-    const r = red[source[i]];
-    const g = green[source[i + 1]];
-    const b = blue[source[i + 2]];
+  const red = channel(rgain), green = channel(ggain), blue = channel(bgain);
+  const angle = settings.hue * Math.PI / 180;
+  const c = Math.cos(angle), d = (1-c)/3, t = Math.sqrt(1/3)*Math.sin(angle), m=(1/3)*(1-c);
+  const pixel = new Uint8ClampedArray(3), tone = new Uint8ClampedArray(256);
+  for (let i=0;i<256;i++) {
+    tone[i] = i*brightness;
+    tone[i] = (tone[i]-128)*separation+128;
+  }
+  for (let i=0;i<source.length;i+=4) {
+    const x=red[source[i]], y=green[source[i+1]], z=blue[source[i+2]];
+    pixel[0]=x*(c+d)+y*(m-t)+z*(m+t);
+    pixel[1]=x*(m+t)+y*(c+d)+z*(m-t);
+    pixel[2]=x*(m-t)+y*(m+t)+z*(c+d);
+    const r=tone[pixel[0]], g=tone[pixel[1]], b=tone[pixel[2]];
     const gray = .2989 * r + .587 * g + .114 * b;
     target[i] = gray + colorAmount * (r - gray);
     target[i + 1] = gray + colorAmount * (g - gray);
@@ -78,8 +84,6 @@ const lookButtons = [...document.querySelectorAll('[data-look]')];
 const stage = pick('#stage');
 const preview = pick('#preview');
 const context = preview.getContext('2d', { alpha: false, willReadFrequently: true });
-const strength = pick('#strength');
-const warmth = pick('#warmth');
 const toggle = pick('#original-toggle');
 const file = pick('#photo-file');
 const slot = pick('#slot');
@@ -97,9 +101,7 @@ let loadVersion = 0;
 let saving = false;
 let choseSlot = false;
 
-function settings() {
-  return settingsFor(activeLook, strength.valueAsNumber, warmth.valueAsNumber);
-}
+function settings() { return drafts[activeLook]; }
 
 function paint() {
   if (animation || !original) return;
@@ -113,27 +115,64 @@ function paint() {
   });
 }
 
-function updateControls() {
-  const value = warmth.valueAsNumber;
-  const description = value < 0 ? 'Cooler' : value > 0 ? 'Warmer' : 'Neutral';
-  const strengthText = strength.value + '%';
-  pick('#strength-value').value = strengthText;
-  strength.setAttribute('aria-valuetext', strengthText);
-  warmth.disabled = activeLook === 'mono';
-  pick('#warmth-value').value = warmth.disabled ? '—' : description;
-  warmth.setAttribute('aria-valuetext', description + ', ' + value);
+const fields = {};
+for (const [key,[label,min,max]] of Object.entries(schema)) {
+  const row = document.createElement('div');
+  row.className = 'row '+key;
+  row.innerHTML = '<label for="'+key+'">'+label+'</label><input type="range" id="'+key+'" min="'+min+'" max="'+max+'"><input type="number" aria-label="'+label+' value" min="'+min+'" max="'+max+'">';
+  pick('#sliders').append(row);
+  const [range,number] = row.querySelectorAll('input');
+  fields[key] = {range, number};
+  function edit(value) {
+    range.value=value;
+    settings()[key]=range.valueAsNumber;
+    number.value=range.value;
+    toggle.setAttribute('aria-pressed','false');
+    paint();
+  }
+  range.oninput=()=>edit(range.value);
+  range.ondblclick=()=>edit(looks[activeLook].values[key]);
+  number.oninput=()=>{ if(number.value && number.validity.valid) edit(number.value); };
+  number.onchange=()=>edit(number.value || range.value);
+  number.onblur=()=>number.value=range.value;
+  number.onkeydown=e=>{if(e.key==='Enter') number.blur();};
+}
+function selectLook(key) {
+  activeLook=key;
+  choseSlot=false;
+  pick('#resume').hidden=!looks.custom || key==='custom';
+  if(key==='custom'){
+    const id=looks.custom.name.toLowerCase().replace(/\.flt$/,'');
+    slot.value=Object.hasOwn(slots,id)?id:'vtg1';
+    choseSlot=true;
+  }
+  for (const button of lookButtons) button.setAttribute('aria-pressed',button.dataset.look===key);
+  pick('#look-note').textContent=looks[key].description;
+  pick('#error').textContent='';
+  for(const [k,{range,number}] of Object.entries(fields)) range.value=number.value=settings()[k];
+  toggle.setAttribute('aria-pressed','false');
   paint();
 }
+pick('#reset').onclick=()=>{
+  drafts[activeLook]={...looks[activeLook].values};
+  selectLook(activeLook);
+};
+const input=pick('#filter-file');
+pick('#resume').onclick=()=>selectLook('custom');
+pick('#import').onclick=()=>input.click();
+input.onchange=async()=>{
+  const f=input.files[0];
+  if(!f) return;
+  input.value='';
+  try {
+    if(f.size>16384) throw Error();
+    const values=parseFilter(await f.text());
+    looks.custom={name:f.name,description:'Editing '+f.name+' · Reset restores the imported settings.',values};
+    drafts.custom={...values};
+    selectLook('custom');
 
-function selectLook(key) {
-  activeLook = key;
-  for (const button of lookButtons) button.setAttribute('aria-pressed', button.dataset.look === key);
-  pick('#look-note').textContent = looks[key].description;
-  strength.value = 100;
-  warmth.value = 0;
-  toggle.setAttribute('aria-pressed', 'false');
-  updateControls();
-}
+  } catch {pick('#error').textContent='Choose a valid seven-setting Camp Snap Pro .flt file.';}
+};
 
 function makeContactSheet(image) {
   const mini = document.createElement('canvas');
@@ -149,7 +188,7 @@ function makeContactSheet(image) {
   for (const button of lookButtons) {
     const destination = button.querySelector('canvas').getContext('2d', { alpha: false });
     const result = destination.createImageData(width, height);
-    renderLook(source.data, result.data, settingsFor(button.dataset.look, 100, 0));
+    renderLook(source.data, result.data, looks[button.dataset.look].values);
     destination.putImageData(result, 0, 0);
   }
 }
@@ -166,7 +205,7 @@ async function loadPhoto(source, label, demo = false) {
     const ratio = Math.min(1, 1500 / Math.max(image.naturalWidth, image.naturalHeight));
     preview.width = Math.max(1, Math.round(image.naturalWidth * ratio));
     preview.height = Math.max(1, Math.round(image.naturalHeight * ratio));
-    stage.style.aspectRatio = String(Math.max(1.2, preview.width / preview.height));
+    toggle.setAttribute('aria-pressed','false');
     context.drawImage(image, 0, 0, preview.width, preview.height);
     original = context.getImageData(0, 0, preview.width, preview.height);
     filtered = context.createImageData(preview.width, preview.height);
@@ -253,7 +292,7 @@ async function installFile() {
 }
 
 for (const button of lookButtons) button.addEventListener('click', () => selectLook(button.dataset.look));
-for (const slider of [strength, warmth]) slider.addEventListener('input', updateControls);
+
 toggle.addEventListener('click', () => {
   toggle.setAttribute('aria-pressed', toggle.getAttribute('aria-pressed') !== 'true');
   paint();
@@ -267,7 +306,7 @@ file.addEventListener('change', () => {
 pick('#use-demo').addEventListener('click', () => loadPhoto(demoSource, 'Sample portrait', true));
 
 pick('#export').addEventListener('click', () => {
-  if (!saving && !choseSlot) slot.value = { window: 'vtg1', flash: 'vtg2', mono: 'bw' }[activeLook];
+  if (!saving && !choseSlot) slot.value = { window: 'vtg1', flash: 'vtg2', mono: 'bw', blank: 'std', custom: 'vtg1' }[activeLook];
   if (!saving) syncExport();
   exportDialog.showModal();
 });

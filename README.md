@@ -1,8 +1,14 @@
 # Afterglow
 
-A small, open-source filter studio for the Camp Snap Pro. Choose Window Light,
-Direct Flash, or B&W, then adjust strength and warmth. Preview with a local JPEG
-and export to any of the camera’s four filter positions.
+A small, open-source filter studio for the Camp Snap Pro. Start with Everyday
+(Vintage 1), After Hours (Vintage 2), B&W or Neutral. Tune brightness, contrast,
+saturation, hue and RGB gains. Compare with a local portrait. Each preset keeps
+its edits until reload. Import a seven-field CS Pro .flt file to refine it after
+shooting. Double-click a slider to restore its preset value.
+
+These are original starting points. Test with the same person at the same
+distance in Standard and each custom slot, first without flash and then with
+flash. Compare skin color and shadow detail before changing one value at a time.
 
 The visual direction and looks take inspiration from the personal portraits
 and everyday documentary work in [Mike Nogami’s archive](https://mikenogami.com/category/portrait/).
