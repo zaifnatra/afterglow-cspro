@@ -32,11 +32,14 @@ server-side processing. Vercel serves the static files in `public/`.
 | Vintage 2 | `vtg2.flt` |
 | Black & White | `bw.flt` |
 
-Click **Save filter**, choose a dial position, and download its file. Copy the
-file with its exact lowercase name to the camera drive beside the `DCIM` folder.
-In browsers with a writable directory picker you can select **Save to SD card**.
-Eject and restart the camera, then turn its dial to the selected position. Move
-the corresponding file off the card and restart to restore the stock look.
+Plug in the camera, choose a dial position, and click **Install on camera**
+in desktop Chrome or Edge. First select the camera drive containing DCIM.
+The browser remembers that location and may ask for permission again. Eject
+and restart after installing.
+
+If direct installation is unavailable, download the selected slot’s .flt file
+and copy it beside DCIM without renaming it. To restore the stock look, move
+the corresponding file off the card and restart.
 
 Use a Standard-mode JPEG for preview. Results can vary with exposure, white
 balance, and the camera’s JPEG processing. The exported adjustments change

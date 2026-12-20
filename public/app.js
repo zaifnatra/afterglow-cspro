@@ -90,7 +90,11 @@ const slot = pick('#slot');
 const download = pick('#download');
 const install = pick('#install');
 const saveStatus = pick('#save-status');
-const exportDialog = pick('#export-dialog');
+const changeCamera = pick('#change-camera');
+const cameraHint = pick('#camera-hint');
+const supportsInstall = typeof window.showDirectoryPicker === 'function';
+const writeAccess = { mode: 'readwrite' };
+let cameraDrive;
 const guideDialog = pick('#guide-dialog');
 
 let activeLook = 'window';
@@ -99,7 +103,6 @@ let filtered;
 let animation;
 let loadVersion = 0;
 let saving = false;
-let choseSlot = false;
 
 function settings() { return drafts[activeLook]; }
 
@@ -139,18 +142,18 @@ for (const [key,[label,min,max]] of Object.entries(schema)) {
 }
 function selectLook(key) {
   activeLook=key;
-  choseSlot=false;
+  slot.value = { window: 'vtg1', flash: 'vtg2', mono: 'bw', blank: 'std', custom: 'vtg1' }[key];
   pick('#resume').hidden=!looks.custom || key==='custom';
   if(key==='custom'){
     const id=looks.custom.name.toLowerCase().replace(/\.flt$/,'');
     slot.value=Object.hasOwn(slots,id)?id:'vtg1';
-    choseSlot=true;
   }
   for (const button of lookButtons) button.setAttribute('aria-pressed',button.dataset.look===key);
   pick('#look-note').textContent=looks[key].description;
   pick('#error').textContent='';
   for(const [k,{range,number}] of Object.entries(fields)) range.value=number.value=settings()[k];
   toggle.setAttribute('aria-pressed','false');
+  syncInstall();
   paint();
 }
 pick('#reset').onclick=()=>{
@@ -221,12 +224,36 @@ async function loadPhoto(source, label, demo = false) {
   }
 }
 
-function syncExport() {
-  const name = slot.value + '.flt';
-  download.textContent = 'Download ' + name;
-  pick('#instructions').textContent =
-    'Put ' + name + ' beside DCIM on the camera drive. Eject and restart, then select ' + slots[slot.value] + '.';
-  saveStatus.textContent = '';
+function syncInstall() {
+  const position = slots[slot.value];
+  install.textContent = 'Install on camera · ' + position;
+  download.textContent = 'Download ' + slot.value + '.flt';
+  changeCamera.hidden = !cameraDrive;
+  cameraHint.textContent = supportsInstall
+    ? cameraDrive
+      ? 'Saved drive: ' + cameraDrive.name + '. Plug it in before installing.'
+      : 'Plug in your camera. On the first install, select the CampSnap drive.'
+    : 'Open in desktop Chrome or Edge to install directly, or download and copy beside DCIM.';
+}
+
+async function savedDrive(directory) {
+  const db = await new Promise((resolve, reject) => {
+    const request = indexedDB.open('afterglow', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('camera');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction('camera', directory ? 'readwrite' : 'readonly');
+      const store = transaction.objectStore('camera');
+      const request = directory ? store.put(directory, 'drive') : store.get('drive');
+      transaction.oncomplete = () => resolve(request.result);
+      transaction.onabort = () => reject(transaction.error);
+    });
+  } finally {
+    db.close();
+  }
 }
 
 function downloadFile() {
@@ -240,21 +267,34 @@ function downloadFile() {
   saveStatus.textContent = 'Download requested. Keep the filename ' + name + ' when copying it.';
 }
 
-async function installFile() {
+async function installFile(chooseDrive = false) {
   if (saving) return;
   const position = slot.value;
   const name = position + '.flt';
   const text = filterText(settings());
   saving = true;
-  install.disabled = slot.disabled = download.disabled = true;
-  saveStatus.textContent = 'Select the camera drive that contains DCIM.';
+  install.disabled = slot.disabled = download.disabled = changeCamera.disabled = true;
+  saveStatus.textContent = 'Preparing ' + name + '…';
   try {
-    const directory = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const selecting = chooseDrive || !cameraDrive;
+    const directory = selecting
+      ? await window.showDirectoryPicker({ id: 'camp-snap', ...writeAccess })
+      : cameraDrive;
+    if (!selecting &&
+        await directory.queryPermission(writeAccess) !== 'granted' &&
+        await directory.requestPermission(writeAccess) !== 'granted') {
+      saveStatus.textContent = 'Write access is needed. Use Change drive to reconnect.';
+      return;
+    }
     try {
       await directory.getDirectoryHandle('DCIM');
     } catch {
-      saveStatus.textContent = 'Choose the folder that contains DCIM, or use Download.';
+      saveStatus.textContent = 'Plug in your camera, then select the drive containing DCIM using Change drive or Install on camera.';
       return;
+    }
+    if (selecting) {
+      cameraDrive = directory;
+      void savedDrive(directory).catch(() => {});
     }
     let existing;
     for await (const entry of directory.values()) {
@@ -265,6 +305,10 @@ async function installFile() {
     }
     if (existing && (existing.kind !== 'file' || existing.name !== name)) {
       saveStatus.textContent = 'Move ' + existing.name + ' off the card before saving ' + name + '.';
+      return;
+    }
+    if (existing && await (await existing.getFile()).text() === text) {
+      saveStatus.textContent = name + ' is already installed. Eject and restart your camera.';
       return;
     }
     if (existing && !window.confirm('Replace ' + name + ' on ' + directory.name + '?')) {
@@ -284,10 +328,11 @@ async function installFile() {
     saveStatus.textContent = 'Saved ' + name + '. Eject and restart, then select ' + slots[position] + '.';
   } catch (error) {
     saveStatus.textContent = error.name === 'AbortError' ? 'Save canceled or access declined.' :
-      'Couldn’t verify a save to the drive. Use Download and copy the file manually.';
+      'Couldn’t install. Check that the camera is plugged in, then try again or use Change drive.';
   } finally {
     saving = false;
-    install.disabled = slot.disabled = download.disabled = false;
+    install.disabled = slot.disabled = download.disabled = changeCamera.disabled = false;
+    syncInstall();
   }
 }
 
@@ -305,19 +350,23 @@ file.addEventListener('change', () => {
 });
 pick('#use-demo').addEventListener('click', () => loadPhoto(demoSource, 'Sample portrait', true));
 
-pick('#export').addEventListener('click', () => {
-  if (!saving && !choseSlot) slot.value = { window: 'vtg1', flash: 'vtg2', mono: 'bw', blank: 'std', custom: 'vtg1' }[activeLook];
-  if (!saving) syncExport();
-  exportDialog.showModal();
-});
 pick('#help').addEventListener('click', () => guideDialog.showModal());
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
-slot.addEventListener('change', () => { choseSlot = true; syncExport(); });
+slot.addEventListener('change', syncInstall);
 download.addEventListener('click', downloadFile);
-install.hidden = typeof window.showDirectoryPicker !== 'function';
-install.addEventListener('click', installFile);
+install.hidden = !supportsInstall;
+install.addEventListener('click', () => installFile());
+changeCamera.addEventListener('click', () => installFile(true));
+if (supportsInstall) {
+  void savedDrive().then(directory => {
+    if (directory && !cameraDrive && !saving) {
+      cameraDrive = directory;
+      syncInstall();
+    }
+  }).catch(() => {});
+}
 
 selectLook(activeLook);
 loadPhoto(demoSource, 'Sample portrait', true);

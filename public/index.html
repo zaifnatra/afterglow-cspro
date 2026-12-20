@@ -26,28 +26,32 @@
 <button id="resume" hidden>Resume imported filter</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
 <div class="line adjust"><h2>Adjustments</h2><button id="reset">↺ Reset</button></div>
 <div id="sliders"></div>
-<button id="export" class="primary">Save filter <span>↓ .flt</span></button>
-</section></main>
-<footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
-<dialog id="export-dialog" aria-labelledby="export-title">
-    <div class="modal-head"><h2 id="export-title">Save filter</h2><button class="plain close" data-close aria-label="Close save filter">×</button></div>
-    <label class="field" for="slot">Camera dial position</label>
+<div class="camera-install">
+  <div class="camera-slot">
+    <label for="slot">Camera dial</label>
     <select id="slot">
       <option value="std">Standard</option>
       <option value="vtg1" selected>Vintage 1</option>
       <option value="vtg2">Vintage 2</option>
       <option value="bw">Black &amp; White</option>
     </select>
-    <p id="instructions">Copy the file beside the camera’s DCIM folder. Eject and restart, then select Vintage 1.</p>
-    <div class="modal-actions"><button class="primary" id="download">Download vtg1.flt</button><button class="secondary" id="install" hidden>Save to SD card</button></div>
-    <p class="status" id="save-status" role="status"></p>
-  </dialog>
+  </div>
+  <button class="primary" id="install" hidden>Install on camera</button>
+  <p id="camera-hint"></p>
+  <div class="camera-actions">
+    <button id="download">Download vtg1.flt</button>
+    <button id="change-camera" hidden>Change drive</button>
+  </div>
+  <p class="status" id="save-status" role="status"></p>
+</div>
+</section></main>
+<footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="modal-head"><h2 id="guide-title">Camera guide</h2><button class="plain close" data-close aria-label="Close camera guide">×</button></div>
     <p>Use a Standard-mode JPEG for the closest preview. A Vintage JPEG already has a look applied.</p>
     <p>Start with Everyday for softer contrast or After Hours for deeper blacks. Try both with flash on and off at the same distance. Check skin tones and shadow detail. A filter can’t recover clipped highlights.</p>
 <p>Use Neutral to start from scratch. Drag a slider or type its value. Double-click a slider to undo that adjustment. Each preset keeps its edits until you reload.</p>
-<p>Save the .flt file, then copy it beside DCIM on your camera. Keep the lowercase filename exactly as shown. Eject and restart. Use Import .flt to refine it after shooting.</p>
+<p>Plug in your camera, choose a dial position, and click Install on camera. The first time, select the CampSnap drive itself in the browser. You can also download the .flt and copy it beside DCIM. Eject and restart after either method.</p>
 <p>In the official builder, choose CS-Pro Camera under Select camera model.</p>
     <p>To bring back a stock look, move its custom filter file off the camera drive and restart the camera.</p>
     <a href="https://www.campsnapphoto.com/pages/filters" target="_blank" rel="noopener noreferrer">Open Camp Snap’s builder ↗</a>

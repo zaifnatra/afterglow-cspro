@@ -68,3 +68,11 @@ main{display:block;margin:16px 0 28px}figure{position:static;margin-bottom:24px}
 }
 #resume{font-size:13px;margin-top:12px;text-decoration:underline;overflow-wrap:anywhere}
 #photo-name{min-width:0}
+.camera-install{border-top:1px solid var(--rule);margin-top:16px;padding-top:13px}
+.camera-slot{display:grid;grid-template-columns:85px 1fr;align-items:center;gap:14px;font-size:14px}
+.camera-slot select{margin:0;padding:7px 10px;background:transparent}
+.camera-actions{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.camera-actions button{text-decoration:underline;text-underline-offset:3px}
+#camera-hint{font-size:13px;color:#5a5954;margin:9px 0}
+
+[hidden]{display:none!important}
