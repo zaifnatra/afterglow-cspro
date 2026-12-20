@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Make film-inspired filters for the Camp Snap Pro. Preview locally and save to any camera dial position.">
+  <meta name="theme-color" content="#171817">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Afterglow — Camp Snap Pro Filter Studio</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <header class="top wrap">
+    <a class="wordmark" href="./" aria-label="Afterglow home"><span class="brand-icon" aria-hidden="true"><i></i></span> AFTERGLOW</a>
+    <div class="top-links"><a href="https://github.com/zaifnatra/afterglow-cspro" target="_blank" rel="noopener noreferrer">Source</a><button class="text-btn" id="help">Camera guide</button></div>
+  </header>
+  <main class="wrap">
+    <div class="title-block">
+      <h1>Filter studio<span>.</span></h1>
+      <p>For the Camp Snap Pro</p>
+    </div>
+    <div class="layout">
+      <figure class="print">
+        <div class="viewbar">
+          <span id="view-label">Window light</span>
+          <button class="plain" id="original-toggle" aria-pressed="false"><span class="split-icon" aria-hidden="true"></span> Original</button>
+        </div>
+        <div class="stage" id="stage">
+          <canvas id="preview" role="img" aria-label="Filter preview"></canvas>
+        </div>
+        <figcaption>
+          <div class="file-info"><span id="photo-name">Sample portrait</span><button class="text-btn" id="use-demo" hidden>Use sample</button></div>
+          <button class="text-btn photo-button" id="open-photo"><span aria-hidden="true">+</span> Open photo</button>
+          <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp,image/avif,image/heic" hidden>
+        </figcaption>
+        <p class="status" id="photo-status" role="status"></p>
+      </figure>
+      <section class="controls" aria-labelledby="look-title">
+        <h2 id="look-title">Choose a look</h2>
+        <div class="contact" role="group" aria-label="Film look">
+          <button class="look" data-look="window" aria-pressed="true"><canvas width="120" height="84" aria-hidden="true"></canvas><span>Window light</span></button>
+          <button class="look" data-look="flash" aria-pressed="false"><canvas width="120" height="84" aria-hidden="true"></canvas><span>Direct flash</span></button>
+          <button class="look" data-look="mono" aria-pressed="false"><canvas width="120" height="84" aria-hidden="true"></canvas><span>B&amp;W</span></button>
+        </div>
+        <p class="look-note" id="look-note" aria-live="polite">Gentle contrast and restrained color for portraits in soft light.</p>
+        <div class="adjustments">
+          <label class="adjustment" for="strength"><span>Strength</span><output id="strength-value" for="strength">100%</output></label>
+          <input id="strength" type="range" min="0" max="130" value="100">
+          <div class="scale" aria-hidden="true"><span>Subtle</span><span>Strong</span></div>
+          <label class="adjustment" for="warmth"><span>Warmth</span><output id="warmth-value" for="warmth">As shot</output></label>
+          <input id="warmth" type="range" min="-24" max="24" value="0">
+          <div class="scale" aria-hidden="true"><span>Cool</span><span>Warm</span></div>
+        </div>
+        <button class="primary export" id="export">Save filter <span>.flt</span></button>
+      </section>
+    </div>
+    <footer><span>Photos stay on this device.</span><a href="https://mikenogami.com/category/portrait/" target="_blank" rel="noopener noreferrer">Inspiration · Mike Nogami</a></footer>
+  </main>
+
+  <dialog id="export-dialog" aria-labelledby="export-title">
+    <div class="modal-head"><h2 id="export-title">Save filter</h2><button class="plain close" data-close aria-label="Close save filter">×</button></div>
+    <label class="field" for="slot">Camera dial position</label>
+    <select id="slot">
+      <option value="std">Standard</option>
+      <option value="vtg1" selected>Vintage 1</option>
+      <option value="vtg2">Vintage 2</option>
+      <option value="bw">Black &amp; White</option>
+    </select>
+    <p id="instructions">Copy the file beside the camera’s DCIM folder. Eject and restart, then select Vintage 1.</p>
+    <div class="modal-actions"><button class="primary" id="download">Download vtg1.flt</button><button class="secondary" id="install" hidden>Save to SD card</button></div>
+    <p class="status" id="save-status" role="status"></p>
+  </dialog>
+  <dialog id="guide-dialog" aria-labelledby="guide-title">
+    <div class="modal-head"><h2 id="guide-title">Camera guide</h2><button class="plain close" data-close aria-label="Close camera guide">×</button></div>
+    <p>Use a Standard-mode JPEG for the closest preview. A Vintage JPEG already has a look applied.</p>
+    <p>Use Window light for portraits in soft light, or Direct flash for brighter snapshots. Flash can clip highlights from up close. In dim rooms, more light on your subject helps with sensor noise.</p>
+    <p>To bring back a stock look, move its custom filter file off the camera drive and restart the camera.</p>
+    <a href="https://www.campsnapphoto.com/pages/filters" target="_blank" rel="noopener noreferrer">Camp Snap’s setup instructions</a>
+  </dialog>
+</body>
+</html>
