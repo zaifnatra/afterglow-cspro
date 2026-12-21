@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#faf9f6">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Afterglow — Camp Snap Pro Filter Studio</title>
-  <link rel="stylesheet" href="./style.css?v=7">
-  <script src="./app.js?v=7" defer></script>
+  <link rel="stylesheet" href="./style.css?v=8">
+  <script src="./app.js?v=8" defer></script>
 </head>
 <body>
 <header class="masthead">
@@ -37,7 +37,7 @@
       </div>
       <div class="photo-caption">
         <span id="reference-name">A photo with a look you like</span>
-        <button class="text-link" id="rematch" hidden>Fit to this photo</button>
+        <button class="text-link" id="rematch" hidden>Re-fit to my photo</button>
         <button class="text-link" id="open-pair">Match a before and after</button>
       </div>
       <input hidden type="file" id="look-reference" accept="image/*">
@@ -62,17 +62,24 @@
   </div>
 </div>
 <section class="editor" aria-label="Filter editor">
+<div class="active-filter" aria-live="polite">
+  <span class="active-label">Active filter</span>
+  <strong id="active-name">Everyday</strong>
+  <p id="active-detail">Previewed on the photo at left.</p>
+</div>
 <div class="line"><h2>Presets</h2><div class="preset-actions"><button id="browse">Browse</button><button id="import">Import .flt</button></div><input hidden type="file" id="filter-file" accept=".flt"></div>
 <div class="looks"><button data-look="window"><canvas width="260" height="170" aria-hidden="true"></canvas>Everyday</button><button data-look="flash"><canvas width="260" height="170" aria-hidden="true"></canvas>After Hours</button><button data-look="mono"><canvas width="260" height="170" aria-hidden="true"></canvas>B&W</button><button data-look="blank"><canvas width="260" height="170" aria-hidden="true"></canvas>Neutral</button></div>
-<button id="resume" hidden>Resume imported filter</button><button id="resume-match" hidden>Resume matched look</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
-<div class="line adjust"><h2>Adjustments</h2><button id="reset">↺ Reset</button></div>
+<button id="resume" hidden>Resume imported filter</button><button id="resume-match" hidden>Use recreated filter</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
+<div class="line adjust"><h2>Optional tweaks</h2><button id="reset">↺ Reset</button></div>
 <div class="mode-picker" role="group" aria-label="Adjustment mode">
   <button id="simple-mode" aria-pressed="true" aria-controls="simple-controls">Simple</button>
   <button id="advanced-mode" aria-pressed="false" aria-controls="sliders">Advanced</button>
 </div>
+<p class="tweak-hint" id="simple-hint">Slider centers keep the active filter as set. See its actual values in Advanced.</p>
 <div id="simple-controls"></div>
 <div id="sliders" hidden></div>
 <div class="camera-install">
+  <h2>Save this filter</h2>
   <div class="camera-slot">
     <label for="slot">Camera dial</label>
     <select id="slot">

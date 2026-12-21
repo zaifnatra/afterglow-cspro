@@ -118,3 +118,11 @@ dialog::backdrop { background: #201a13b5; }
   .comparison { grid-template-columns: auto 1fr; }
   .comparison label { display: none; }
 }
+.active-filter { border: 1px solid #e4c6b5; background: #f8ebe0; padding: 11px 12px; border-radius: 5px; margin-bottom: 15px; }
+.active-label { display: block; color: var(--red); font-size: 11px; font-weight: 650; }
+.active-filter strong { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.active-filter p, .tweak-hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+.tweak-hint { margin: 0 0 9px; }
+.camera-install h2 { margin-bottom: 8px; }
+.camera-install:has(#install[hidden]) #download { width: 100%; background: var(--ink); color: #fff; padding: 9px 10px; border-radius: 4px; text-decoration: none; }
+.camera-install:has(#install[hidden]) #download:hover { background: var(--red); }

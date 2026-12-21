@@ -308,6 +308,7 @@ for (const [key,[label,min,max]] of Object.entries(schema)) {
   function edit(value) {
     range.value=value;
     settings()[key]=range.valueAsNumber;
+    saveStatus.textContent = '';
     number.value=range.value;
     anchorSimpleControls();
     toggle.setAttribute('aria-pressed','false');
@@ -344,6 +345,7 @@ for (const {id, name, low, high} of simpleAxes) {
     input.setAttribute('aria-valuetext', value === 0 ? 'As set' : `${value < 0 ? low : high}, ${Math.abs(value)}`);
     const positions = Object.fromEntries(Object.entries(simpleInputs).map(([key, slider]) => [key, slider.valueAsNumber]));
     Object.assign(settings(), simpleSettings(simpleBase, positions));
+    saveStatus.textContent = '';
     for (const [key, {range, number}] of Object.entries(fields)) range.value = number.value = settings()[key];
     toggle.setAttribute('aria-pressed', 'false');
     paint();
@@ -356,12 +358,20 @@ for (const mode of ['simple', 'advanced']) {
     pick('#simple-mode').setAttribute('aria-pressed', String(!advanced));
     pick('#advanced-mode').setAttribute('aria-pressed', String(advanced));
     pick('#simple-controls').hidden = advanced;
+    pick('#simple-hint').hidden = advanced;
     pick('#sliders').hidden = !advanced;
   });
 }
 
 function selectLook(key) {
   activeLook=key;
+  saveStatus.textContent = '';
+  pick('#active-name').textContent = looks[key].name;
+  const matched = key === 'matched';
+  pick('#active-detail').textContent = matched
+    ? 'All seven settings are set automatically. Ready to install or download.'
+    : 'Ready to preview, adjust, or save.';
+  pick('#resume-match').textContent = 'Use ' + (looks.matched?.name.toLowerCase() || 'matched look');
   compareRange.value = 0;
   slot.value = defaultSlots[key] || 'vtg1';
   pick('#resume').hidden=!looks.custom || key==='custom';
@@ -468,7 +478,7 @@ function applyReference() {
   const values = recreateLook(lookSample, referenceSample);
   looks.matched = {
     name: 'Recreated look',
-    description: 'An approximate match for color and contrast. Fine-tune it on your photo.',
+    description: 'An approximate match for color and contrast.',
     values,
   };
   drafts.matched = {...values};
@@ -640,8 +650,8 @@ function syncInstall() {
   cameraHint.textContent = supportsInstall
     ? cameraDrive
       ? 'Saved drive: ' + cameraDrive.name + '. Plug it in before installing.'
-      : 'Plug in your camera. On the first install, select the CampSnap drive.'
-    : 'Open in desktop Chrome or Edge to install directly, or download and copy beside DCIM.';
+      : 'Preview only until you install. Select the CampSnap drive on your first install.'
+    : 'Download and copy beside DCIM, or open in desktop Chrome or Edge to install directly.';
 }
 
 async function savedDrive(directory) {
@@ -767,7 +777,10 @@ pick('#help').addEventListener('click', () => guideDialog.showModal());
 for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
-slot.addEventListener('change', syncInstall);
+slot.addEventListener('change', () => {
+  saveStatus.textContent = '';
+  syncInstall();
+});
 download.addEventListener('click', downloadFile);
 install.hidden = !supportsInstall;
 install.addEventListener('click', () => installFile());
