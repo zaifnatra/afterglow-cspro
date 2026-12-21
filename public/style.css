@@ -76,3 +76,23 @@ main{display:block;margin:16px 0 28px}figure{position:static;margin-bottom:24px}
 #camera-hint{font-size:13px;color:#5a5954;margin:9px 0}
 
 [hidden]{display:none!important}
+.preset-actions{display:flex;gap:14px}
+.preset-actions button,#resume-match{text-decoration:underline;text-underline-offset:3px}
+#resume-match{font-size:13px;margin-top:12px}
+.mode-picker{display:flex;gap:4px;background:#eeede8;padding:3px;border-radius:6px;margin:12px 0 15px}
+.mode-picker button{flex:1;padding:7px;border-radius:4px;font-size:14px}
+.mode-picker button[aria-pressed=true]{background:var(--paper);box-shadow:0 1px 2px #0002;color:var(--ink)}
+#simple-controls{display:grid;gap:9px}
+.simple-control{display:grid;grid-template-columns:72px 1fr;align-items:center;column-gap:13px;font-size:14px}
+.simple-control label{font-weight:500}
+.range-labels{grid-column:2;display:flex;justify-content:space-between;color:#5a5954;font-size:12px}
+#look-browser{width:min(92%,660px);max-height:88vh}
+#library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.library-card{text-align:left;display:grid;gap:5px;align-content:start}
+.library-card canvas{background:#eeede8}
+.library-card span{font-size:13px;color:#5a5954}
+.match-panel{border-top:1px solid var(--rule);margin:20px 0 13px;padding-top:14px}
+.match-panel summary{cursor:pointer;font-weight:600}
+.match-panel label,.match-panel input{display:block;margin:6px 0}
+.match-panel button:disabled{opacity:.5;cursor:default}
+#match-use,.shop-link{text-decoration:underline;text-underline-offset:3px}

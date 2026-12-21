@@ -15,6 +15,35 @@ const looks = {
   mono: recipe('B&W', 'Soft monochrome with detail in the shadows.', 0,-20,0,0,0,0,-100),
   blank: recipe('Neutral','Start from the original colors and build your own filter.')
 };
+const library = {
+  sun: recipe('Sun Print', 'Clear, lively color and firm contrast.', 5, 18, 3, 0, -2, 0, 10),
+  soft: recipe('Soft Color', 'Muted color, gentle contrast, and a little warmth.', 8, -24, 4, 0, -3, 0, -18),
+  silver: recipe('Hard Silver', 'Bold black and white with deep shadows.', 2, 60, 0, 0, 0, 0, -100),
+  cool: recipe('Cool Fade', 'Cooler shadows and softened contrast.', -5, -19, -4, 3, 5, 0, -7),
+};
+Object.assign(looks, library);
+const defaultSlots = {window: 'vtg1', flash: 'vtg2', mono: 'bw', blank: 'std', silver: 'bw'};
+const simpleAxes = [
+  {id: 'light', name: 'Light', low: 'Darker', high: 'Brighter', changes: {lum: 40}},
+  {id: 'warmth', name: 'Warmth', low: 'Cooler', high: 'Warmer', changes: {rgain: 16, bgain: -16}},
+  {id: 'color', name: 'Color', low: 'Muted', high: 'Vivid', changes: {sat: 35}},
+];
+
+function boundedSetting(key, value) {
+  const [, min, max] = schema[key];
+  return Math.max(min, Math.min(max, Math.round(value)));
+}
+
+function simpleSettings(base, positions) {
+  const values = {...base};
+  for (const axis of simpleAxes) {
+    for (const [key, span] of Object.entries(axis.changes)) {
+      values[key] = boundedSetting(key, base[key] + positions[axis.id] * span / 100);
+    }
+  }
+  return values;
+}
+
 const drafts = Object.fromEntries(Object.entries(looks).map(([id,look])=>[id,{...look.values}]));
 const slots = { std: 'Standard', vtg1: 'Vintage 1', vtg2: 'Vintage 2', bw: 'Black & White' };
 
@@ -79,6 +108,54 @@ function renderLook(source, target, settings) {
   }
 }
 
+// Deterministic fit of the same seven settings used for preview and export.
+function fitLook(source, reference) {
+  const output = new Uint8ClampedArray(source.length);
+  const score = values => {
+    renderLook(source, output, values);
+    let sum = 0;
+    for (let i = 0; i < output.length; i += 4) {
+      for (let channel = 0; channel < 3; channel++) {
+        sum += (output[i + channel] - reference[i + channel]) ** 2;
+      }
+    }
+    return sum;
+  };
+  const neutral = looks.blank.values;
+  const baseline = score(neutral);
+  let best = {...neutral};
+  let bestScore = baseline;
+  for (const seed of [neutral, looks.window.values, library.silver.values, library.cool.values]) {
+    let values = {...seed};
+    let currentScore = score(values);
+    for (const step of [32, 16, 8, 4, 2, 1]) {
+      for (let pass = 0; pass < 6; pass++) {
+        let improved = false;
+        for (const key of Object.keys(schema)) {
+          for (const direction of [-1, 1]) {
+            const value = boundedSetting(key, values[key] + direction * step);
+            if (value === values[key]) continue;
+            const candidate = {...values, [key]: value};
+            const candidateScore = score(candidate);
+            if (candidateScore < currentScore) {
+              values = candidate;
+              currentScore = candidateScore;
+              improved = true;
+            }
+          }
+        }
+        if (!improved) break;
+      }
+    }
+    if (currentScore < bestScore) {
+      best = values;
+      bestScore = currentScore;
+    }
+  }
+  const channels = source.length * 3 / 4;
+  return {values: best, before: Math.sqrt(baseline / channels), after: Math.sqrt(bestScore / channels)};
+}
+
 const pick = (selector) => document.querySelector(selector);
 const lookButtons = [...document.querySelectorAll('[data-look]')];
 const stage = pick('#stage');
@@ -130,6 +207,7 @@ for (const [key,[label,min,max]] of Object.entries(schema)) {
     range.value=value;
     settings()[key]=range.valueAsNumber;
     number.value=range.value;
+    anchorSimpleControls();
     toggle.setAttribute('aria-pressed','false');
     paint();
   }
@@ -140,10 +218,51 @@ for (const [key,[label,min,max]] of Object.entries(schema)) {
   number.onblur=()=>number.value=range.value;
   number.onkeydown=e=>{if(e.key==='Enter') number.blur();};
 }
+const simpleInputs = {};
+let simpleBase;
+function anchorSimpleControls() {
+  simpleBase = {...settings()};
+  for (const input of Object.values(simpleInputs)) {
+    input.value = 0;
+    input.setAttribute('aria-valuetext', 'As set');
+  }
+}
+
+for (const {id, name, low, high} of simpleAxes) {
+  const control = document.createElement('div');
+  control.className = 'simple-control';
+  control.innerHTML = `<label for="simple-${id}">${name}</label>
+    <input type="range" id="simple-${id}" min="-100" max="100" value="0">
+    <div class="range-labels" aria-hidden="true"><span>${low}</span><span>${high}</span></div>`;
+  pick('#simple-controls').append(control);
+  const input = control.querySelector('input');
+  simpleInputs[id] = input;
+  input.addEventListener('input', () => {
+    const value = input.valueAsNumber;
+    input.setAttribute('aria-valuetext', value === 0 ? 'As set' : `${value < 0 ? low : high}, ${Math.abs(value)}`);
+    const positions = Object.fromEntries(Object.entries(simpleInputs).map(([key, slider]) => [key, slider.valueAsNumber]));
+    Object.assign(settings(), simpleSettings(simpleBase, positions));
+    for (const [key, {range, number}] of Object.entries(fields)) range.value = number.value = settings()[key];
+    toggle.setAttribute('aria-pressed', 'false');
+    paint();
+  });
+}
+
+for (const mode of ['simple', 'advanced']) {
+  pick('#' + mode + '-mode').addEventListener('click', () => {
+    const advanced = mode === 'advanced';
+    pick('#simple-mode').setAttribute('aria-pressed', String(!advanced));
+    pick('#advanced-mode').setAttribute('aria-pressed', String(advanced));
+    pick('#simple-controls').hidden = advanced;
+    pick('#sliders').hidden = !advanced;
+  });
+}
+
 function selectLook(key) {
   activeLook=key;
-  slot.value = { window: 'vtg1', flash: 'vtg2', mono: 'bw', blank: 'std', custom: 'vtg1' }[key];
+  slot.value = defaultSlots[key] || 'vtg1';
   pick('#resume').hidden=!looks.custom || key==='custom';
+  pick('#resume-match').hidden=!looks.matched || key==='matched';
   if(key==='custom'){
     const id=looks.custom.name.toLowerCase().replace(/\.flt$/,'');
     slot.value=Object.hasOwn(slots,id)?id:'vtg1';
@@ -152,6 +271,7 @@ function selectLook(key) {
   pick('#look-note').textContent=looks[key].description;
   pick('#error').textContent='';
   for(const [k,{range,number}] of Object.entries(fields)) range.value=number.value=settings()[k];
+  anchorSimpleControls();
   toggle.setAttribute('aria-pressed','false');
   syncInstall();
   paint();
@@ -162,6 +282,7 @@ pick('#reset').onclick=()=>{
 };
 const input=pick('#filter-file');
 pick('#resume').onclick=()=>selectLook('custom');
+pick('#resume-match').onclick=()=>selectLook('matched');
 pick('#import').onclick=()=>input.click();
 input.onchange=async()=>{
   const f=input.files[0];
@@ -177,6 +298,103 @@ input.onchange=async()=>{
   } catch {pick('#error').textContent='Choose a valid seven-setting Camp Snap Pro .flt file.';}
 };
 
+const browserDialog = pick('#look-browser');
+const libraryButtons = [];
+for (const [key, look] of Object.entries(library)) {
+  const button = document.createElement('button');
+  button.className = 'library-card';
+  button.dataset.look = key;
+  button.innerHTML = `<canvas width="260" height="170" aria-hidden="true"></canvas>
+    <strong>${look.name}</strong><span>${look.description}</span>`;
+  button.addEventListener('click', () => {
+    selectLook(key);
+    browserDialog.close();
+  });
+  pick('#library-grid').append(button);
+  libraryButtons.push(button);
+}
+pick('#browse').addEventListener('click', () => browserDialog.showModal());
+
+const beforeInput = pick('#match-before');
+const afterInput = pick('#match-after');
+const matchButton = pick('#match-run');
+const useMatch = pick('#match-use');
+const matchStatus = pick('#match-status');
+let matchResult;
+let matchVersion = 0;
+
+async function decodeReference(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function sampleReference(image, width, height) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const context = canvas.getContext('2d', {alpha: false});
+  context.drawImage(image, 0, 0, width, height);
+  return context.getImageData(0, 0, width, height).data;
+}
+
+for (const field of [beforeInput, afterInput]) {
+  field.addEventListener('change', () => {
+    matchVersion++;
+    matchButton.disabled = !beforeInput.files.length || !afterInput.files.length;
+    useMatch.hidden = true;
+    matchResult = undefined;
+    matchStatus.textContent = '';
+  });
+}
+
+matchButton.addEventListener('click', async () => {
+  const version = ++matchVersion;
+  matchButton.disabled = true;
+  useMatch.hidden = true;
+  matchResult = undefined;
+  matchStatus.textContent = 'Fitting the filter…';
+  const [before, after] = [beforeInput.files[0], afterInput.files[0]];
+  try {
+    const [source, reference] = await Promise.all([decodeReference(before), decodeReference(after)]);
+    if (version !== matchVersion) return;
+    if (source.naturalWidth !== reference.naturalWidth || source.naturalHeight !== reference.naturalHeight) {
+      matchStatus.textContent = 'Both photos must have the same dimensions and crop.';
+      return;
+    }
+    const scale = 64 / Math.max(source.naturalWidth, source.naturalHeight);
+    const width = Math.max(1, Math.round(source.naturalWidth * scale));
+    const height = Math.max(1, Math.round(source.naturalHeight * scale));
+    matchResult = fitLook(sampleReference(source, width, height), sampleReference(reference, width, height));
+    matchStatus.textContent = `Sampled color error per channel (0–255): ${matchResult.before.toFixed(1)} → ${matchResult.after.toFixed(1)}. Lower is closer.`;
+    useMatch.hidden = false;
+  } catch {
+    if (version === matchVersion) matchStatus.textContent = 'Couldn’t read those photos. Try two JPEG or PNG files.';
+  } finally {
+    if (version === matchVersion) matchButton.disabled = false;
+  }
+});
+
+useMatch.addEventListener('click', () => {
+  if (!matchResult) return;
+  const before = beforeInput.files[0];
+  looks.matched = {
+    name: 'Matched look',
+    description: 'Approximate fit to your photo pair. Fine-tune before exporting.',
+    values: matchResult.values,
+  };
+  drafts.matched = {...matchResult.values};
+  selectLook('matched');
+  browserDialog.close();
+  loadPhoto(URL.createObjectURL(before), before.name);
+});
+
 function makeContactSheet(image) {
   const mini = document.createElement('canvas');
   const { width, height } = lookButtons[0].querySelector('canvas');
@@ -188,7 +406,7 @@ function makeContactSheet(image) {
   const h = image.naturalHeight * scale;
   thumb.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
   const source = thumb.getImageData(0, 0, width, height);
-  for (const button of lookButtons) {
+  for (const button of [...lookButtons, ...libraryButtons]) {
     const destination = button.querySelector('canvas').getContext('2d', { alpha: false });
     const result = destination.createImageData(width, height);
     renderLook(source.data, result.data, looks[button.dataset.look].values);

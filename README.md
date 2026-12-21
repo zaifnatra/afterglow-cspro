@@ -14,6 +14,19 @@ The visual direction and looks take inspiration from the personal portraits
 and everyday documentary work in [Mike Nogami’s archive](https://mikenogami.com/category/portrait/).
 The sample photograph was generated for this tool.
 
+## Tune and match a look
+
+Simple mode has Light, Warmth, and Color. Advanced shows all seven exported
+settings. Both update the same filter. Browse looks previews original recipes
+on the current photo.
+
+For a reference match, supply an original and a graded copy with the same
+crop and dimensions. The fitter downsamples both, tries a fixed sequence of
+integer adjustments from several starting recipes, and picks the smallest
+sampled RGB error. Use the result as a starting point. The Pro settings can
+fit global adjustments, with limited control over effects applied separately
+to shadows or highlights. Photos are processed locally.
+
 ## Run locally
 
 ```sh

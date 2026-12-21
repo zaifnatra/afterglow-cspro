@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#faf9f6">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Afterglow — Camp Snap Pro Filter Studio</title>
-  <link rel="stylesheet" href="./style.css?v=4">
-  <script src="./app.js?v=4" defer></script>
+  <link rel="stylesheet" href="./style.css?v=5">
+  <script src="./app.js?v=5" defer></script>
 </head>
 <body>
 <header><h1><span class="sun" aria-hidden="true"></span>Afterglow</h1><span class="sub">Camp Snap Pro<br>Filter Studio</span>
@@ -21,11 +21,16 @@
 <p role="status" id="photo-status"></p>
 </figure>
 <section>
-<div class="line"><h2>Presets</h2><button id="import">↑ Import .flt</button><input hidden type="file" id="filter-file" accept=".flt"></div>
+<div class="line"><h2>Presets</h2><div class="preset-actions"><button id="browse">Browse looks</button><button id="import">↑ Import .flt</button></div><input hidden type="file" id="filter-file" accept=".flt"></div>
 <div class="looks"><button data-look="window"><canvas width="260" height="170" aria-hidden="true"></canvas>Everyday</button><button data-look="flash"><canvas width="260" height="170" aria-hidden="true"></canvas>After Hours</button><button data-look="mono"><canvas width="260" height="170" aria-hidden="true"></canvas>B&W</button><button data-look="blank"><canvas width="260" height="170" aria-hidden="true"></canvas>Neutral</button></div>
-<button id="resume" hidden>Resume imported filter</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
+<button id="resume" hidden>Resume imported filter</button><button id="resume-match" hidden>Resume matched look</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
 <div class="line adjust"><h2>Adjustments</h2><button id="reset">↺ Reset</button></div>
-<div id="sliders"></div>
+<div class="mode-picker" role="group" aria-label="Adjustment mode">
+  <button id="simple-mode" aria-pressed="true" aria-controls="simple-controls">Simple</button>
+  <button id="advanced-mode" aria-pressed="false" aria-controls="sliders">Advanced</button>
+</div>
+<div id="simple-controls"></div>
+<div id="sliders" hidden></div>
 <div class="camera-install">
   <div class="camera-slot">
     <label for="slot">Camera dial</label>
@@ -46,6 +51,23 @@
 </div>
 </section></main>
 <footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
+  <dialog id="look-browser" aria-labelledby="browser-title">
+    <div class="modal-head"><h2 id="browser-title">Browse looks</h2><button class="close" data-close aria-label="Close look browser">×</button></div>
+    <p>Original Camp Snap Pro recipes, previewed on your current photo.</p>
+    <div id="library-grid"></div>
+    <details class="match-panel">
+      <summary>Match a reference look</summary>
+      <p>Choose the same photo before and after grading, with identical crop and dimensions. Afterglow fits the seven Pro settings to the pair. The match is approximate.</p>
+      <label for="match-before">Original photo</label>
+      <input type="file" id="match-before" accept="image/*">
+      <label for="match-after">Graded photo</label>
+      <input type="file" id="match-after" accept="image/*">
+      <button id="match-run" class="primary" disabled>Fit filter</button>
+      <p id="match-status" role="status"></p>
+      <button id="match-use" hidden>Use matched look ↗</button>
+    </details>
+    <a class="shop-link" href="https://www.campshades.com/shop" target="_blank" rel="noopener noreferrer">Explore Camp Shades ↗</a>
+  </dialog>
   <dialog id="guide-dialog" aria-labelledby="guide-title">
     <div class="modal-head"><h2 id="guide-title">Camera guide</h2><button class="plain close" data-close aria-label="Close camera guide">×</button></div>
     <p>Use a Standard-mode JPEG for the closest preview. A Vintage JPEG already has a look applied.</p>
