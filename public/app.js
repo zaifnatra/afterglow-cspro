@@ -411,6 +411,73 @@ input.onchange=async()=>{
   } catch {pick('#error').textContent='Choose a valid seven-setting Camp Snap Pro .flt file.';}
 };
 
+const cameraTest = pick('#camera-test');
+pick('#camera-test-open').addEventListener('click', () => cameraTest.showModal());
+
+for (const [key, label] of Object.entries(slots)) {
+  const card = document.createElement('section');
+  card.className = 'camera-test-card';
+  card.innerHTML = `
+    <h3>${label}</h3>
+    <div class="camera-test-photo"><canvas hidden role="img" aria-label="${label} camera photo"></canvas></div>
+    <div class="camera-test-actions">
+      <button type="button" aria-label="Choose ${label} photo">Choose photo</button>
+      <button type="button" aria-label="Rotate ${label} photo clockwise" hidden>Rotate</button>
+    </div>
+    <input type="file" accept="image/*" aria-label="${label} photo" hidden>
+    <p class="camera-test-name" role="status"></p>
+  `;
+  pick('#camera-test-grid').append(card);
+
+  const [choose, rotate] = card.querySelectorAll('button');
+  const input = card.querySelector('input');
+  const canvas = card.querySelector('canvas');
+  const photoContext = canvas.getContext('2d');
+  const name = card.querySelector('.camera-test-name');
+  let image;
+  let turns = 0;
+  let requestVersion = 0;
+
+  function drawShot() {
+    const scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
+    const width = Math.max(1, Math.round(image.naturalWidth * scale));
+    const height = Math.max(1, Math.round(image.naturalHeight * scale));
+    canvas.width = turns % 2 ? height : width;
+    canvas.height = turns % 2 ? width : height;
+    photoContext.translate(canvas.width / 2, canvas.height / 2);
+    photoContext.rotate(turns * Math.PI / 2);
+    photoContext.drawImage(image, -width / 2, -height / 2, width, height);
+  }
+
+  choose.addEventListener('click', () => input.click());
+  rotate.addEventListener('click', () => {
+    if (!image) return;
+    turns = (turns + 1) % 4;
+    drawShot();
+  });
+  input.addEventListener('change', async () => {
+    const file = input.files[0];
+    if (!file) return;
+    const version = ++requestVersion;
+    name.textContent = 'Opening photo…';
+    try {
+      const nextImage = await decodeReference(file);
+      if (version !== requestVersion) return;
+      image = nextImage;
+      turns = 0;
+      drawShot();
+      canvas.hidden = false;
+      rotate.hidden = false;
+      choose.textContent = 'Change photo';
+      name.textContent = file.name;
+    } catch {
+      if (version === requestVersion) name.textContent = 'Couldn’t open the photo. Try a JPEG.';
+    } finally {
+      if (version === requestVersion) input.value = '';
+    }
+  });
+}
+
 const browserDialog = pick('#look-browser');
 const libraryButtons = [];
 for (const [key, look] of Object.entries(library)) {

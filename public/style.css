@@ -126,3 +126,17 @@ dialog::backdrop { background: #201a13b5; }
 .camera-install h2 { margin-bottom: 8px; }
 .camera-install:has(#install[hidden]) #download { width: 100%; background: var(--ink); color: #fff; padding: 9px 10px; border-radius: 4px; text-decoration: none; }
 .camera-install:has(#install[hidden]) #download:hover { background: var(--red); }
+nav { gap: clamp(8px, 2vw, 24px); }
+#camera-test { width: min(94%, 1160px); }
+#camera-test-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.camera-test-card { min-width: 0; }
+.camera-test-card h3 { font-size: 14px; margin: 0 0 8px; }
+.camera-test-photo { display: grid; place-items: center; aspect-ratio: 3/4; background: var(--mat); border-radius: 5px; overflow: hidden; }
+.camera-test-photo canvas { height: 100%; min-height: 0; object-fit: contain; }
+.camera-test-actions { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 7px; }
+.camera-test-actions button { font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.camera-test-name { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+  #camera-test-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .masthead { flex-wrap: wrap; gap: 8px 12px; }
+}

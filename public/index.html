@@ -7,14 +7,14 @@
   <meta name="theme-color" content="#faf9f6">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Afterglow — Camp Snap Pro Filter Studio</title>
-  <link rel="stylesheet" href="./style.css?v=8">
-  <script src="./app.js?v=8" defer></script>
+  <link rel="stylesheet" href="./style.css?v=9">
+  <script src="./app.js?v=9" defer></script>
 </head>
 <body>
 <header class="masthead">
   <a class="brand" href="./"><span class="sun" aria-hidden="true"></span>Afterglow</a>
   <span class="sub">Camp Snap Pro</span>
-  <nav><button id="help">Camera guide</button></nav>
+  <nav><button id="camera-test-open">Compare camera shots</button><button id="help">Camera guide</button></nav>
 </header>
 <div class="intro">
   <h1>Make that look.</h1>
@@ -99,6 +99,15 @@
 </div>
 </section></main>
 <footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
+  <dialog id="camera-test" aria-labelledby="camera-test-title">
+    <div class="modal-head">
+      <h2 id="camera-test-title">Compare camera shots</h2>
+      <button class="close" data-close aria-label="Close camera comparison">×</button>
+    </div>
+    <p>Choose one JPEG from each dial position. The photos appear as shot, without applying another filter.</p>
+    <div id="camera-test-grid"></div>
+    <p>To compare skin tones, keep the subject, light, distance, and flash setting the same. Add a Standard shot as a baseline.</p>
+  </dialog>
   <dialog id="look-browser" aria-labelledby="browser-title">
     <div class="modal-head"><h2 id="browser-title">Browse looks</h2><button class="close" data-close aria-label="Close look browser">×</button></div>
     <p>Original Camp Snap Pro recipes, previewed on your current photo.</p>
