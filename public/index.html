@@ -7,22 +7,62 @@
   <meta name="theme-color" content="#faf9f6">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Afterglow — Camp Snap Pro Filter Studio</title>
-  <link rel="stylesheet" href="./style.css?v=6">
-  <script src="./app.js?v=6" defer></script>
+  <link rel="stylesheet" href="./style.css?v=7">
+  <script src="./app.js?v=7" defer></script>
 </head>
 <body>
-<header><h1><span class="sun" aria-hidden="true"></span>Afterglow</h1><span class="sub">Camp Snap Pro<br>Filter Studio</span>
-<nav><button id="help">Camera guide</button><a href="https://www.campsnapphoto.com/pages/filters" target="_blank" rel="noopener">Official builder ↗</a></nav></header>
+<header class="masthead">
+  <a class="brand" href="./"><span class="sun" aria-hidden="true"></span>Afterglow</a>
+  <span class="sub">Camp Snap Pro</span>
+  <nav><button id="help">Camera guide</button></nav>
+</header>
+<div class="intro">
+  <h1>Make that look.</h1>
+  <p>Bring a photo you love. Make a filter for your Camp Snap Pro.</p>
+</div>
 <main>
-<figure>
-<div class="line"><span class="meta" id="view-label">Everyday</span><button id="original-toggle" aria-pressed="false"><i></i> Compare original</button></div>
-<div id="stage"><canvas id="preview" role="img" aria-label="Filter preview"></canvas></div>
-<figcaption><button id="open-photo">＋ Open photo</button><input hidden type="file" id="photo-file" accept="image/*"><span id="photo-name">Sample portrait</span><button id="use-demo" hidden>Use sample</button></figcaption>
-<p role="status" id="photo-status"></p>
-</figure>
-<section>
-<button class="primary" id="recreate-open">Recreate a look <span>↗</span></button>
-<div class="line"><h2>Presets</h2><div class="preset-actions"><button id="browse">Browse looks</button><button id="import">↑ Import .flt</button></div><input hidden type="file" id="filter-file" accept=".flt"></div>
+<div class="workspace" aria-label="Photo workspace">
+  <div class="photo-grid">
+    <figure class="reference-panel">
+      <div class="line photo-head">
+        <h2>Reference</h2>
+        <button id="change-reference" hidden>Change photo</button>
+      </div>
+      <div class="photo-mat" id="reference-mat">
+        <div id="reference-empty">
+          <button class="add-reference" id="recreate-open"><span aria-hidden="true">+</span> Add reference photo</button>
+          <button class="text-link" id="sample-reference">Try an example</button>
+        </div>
+        <canvas id="reference-preview" role="img" aria-label="Reference photo" hidden></canvas>
+      </div>
+      <div class="photo-caption">
+        <span id="reference-name">A photo with a look you like</span>
+        <button class="text-link" id="rematch" hidden>Fit to this photo</button>
+        <button class="text-link" id="open-pair">Match a before and after</button>
+      </div>
+      <input hidden type="file" id="look-reference" accept="image/*">
+      <p id="recreate-status" class="status" role="status"></p>
+    </figure>
+    <figure class="result-panel">
+      <div class="line photo-head"><h2>Your result</h2><span class="meta" id="view-label">Everyday</span></div>
+      <div id="stage" class="photo-mat"><canvas id="preview" role="img" aria-label="Filter preview"></canvas></div>
+      <figcaption class="photo-caption">
+        <button id="open-photo">＋ Open your photo</button>
+        <input type="file" id="photo-file" accept="image/*" hidden>
+        <span id="photo-name">Sample portrait</span>
+        <button id="use-demo" hidden>Use sample</button>
+      </figcaption>
+      <p role="status" id="photo-status"></p>
+    </figure>
+  </div>
+  <div class="comparison">
+    <button id="original-toggle" aria-pressed="false"><i></i> Show original</button>
+    <label for="compare-range">Before / after</label>
+    <input type="range" id="compare-range" min="0" max="100" value="0" aria-label="Original portion of preview">
+  </div>
+</div>
+<section class="editor" aria-label="Filter editor">
+<div class="line"><h2>Presets</h2><div class="preset-actions"><button id="browse">Browse</button><button id="import">Import .flt</button></div><input hidden type="file" id="filter-file" accept=".flt"></div>
 <div class="looks"><button data-look="window"><canvas width="260" height="170" aria-hidden="true"></canvas>Everyday</button><button data-look="flash"><canvas width="260" height="170" aria-hidden="true"></canvas>After Hours</button><button data-look="mono"><canvas width="260" height="170" aria-hidden="true"></canvas>B&W</button><button data-look="blank"><canvas width="260" height="170" aria-hidden="true"></canvas>Neutral</button></div>
 <button id="resume" hidden>Resume imported filter</button><button id="resume-match" hidden>Resume matched look</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
 <div class="line adjust"><h2>Adjustments</h2><button id="reset">↺ Reset</button></div>
@@ -52,18 +92,6 @@
 </div>
 </section></main>
 <footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
-  <dialog id="recreate-dialog" aria-labelledby="recreate-title">
-    <div class="modal-head">
-      <h2 id="recreate-title">Recreate a look</h2>
-      <button class="close" data-close aria-label="Close Recreate a look">×</button>
-    </div>
-    <p>Choose a photo whose colors and mood you like. We’ll use it to make a filter and preview it on your current photo.</p>
-    <label class="reference-file" for="look-reference">Reference photo</label>
-    <input type="file" id="look-reference" accept="image/*">
-    <button class="primary" id="recreate-run" disabled>Make this look</button>
-    <p id="recreate-status" role="status"></p>
-    <button class="text-link" id="open-pair">Have the before and after? Match both.</button>
-  </dialog>
   <dialog id="look-browser" aria-labelledby="browser-title">
     <div class="modal-head"><h2 id="browser-title">Browse looks</h2><button class="close" data-close aria-label="Close look browser">×</button></div>
     <p>Original Camp Snap Pro recipes, previewed on your current photo.</p>

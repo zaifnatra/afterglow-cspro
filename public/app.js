@@ -253,6 +253,7 @@ const stage = pick('#stage');
 const preview = pick('#preview');
 const context = preview.getContext('2d', { alpha: false, willReadFrequently: true });
 const toggle = pick('#original-toggle');
+const compareRange = pick('#compare-range');
 const file = pick('#photo-file');
 const slot = pick('#slot');
 const download = pick('#download');
@@ -282,6 +283,15 @@ function paint() {
     const showOriginal = toggle.getAttribute('aria-pressed') === 'true';
     if (!showOriginal) renderLook(original.data, filtered.data, settings());
     context.putImageData(showOriginal ? original : filtered, 0, 0);
+    const originalWidth = Math.round(preview.width * compareRange.valueAsNumber / 100);
+    if (!showOriginal && originalWidth > 0) {
+      context.putImageData(original, 0, 0, 0, 0, originalWidth, preview.height);
+      if (originalWidth < preview.width) {
+        const lineWidth = Math.max(2, preview.width / 350);
+        context.fillStyle = '#fffdf8';
+        context.fillRect(originalWidth - lineWidth / 2, 0, lineWidth, preview.height);
+      }
+    }
     pick('#view-label').textContent = showOriginal ? 'Original' : looks[activeLook].name;
     preview.setAttribute('aria-label', showOriginal ? 'Original photo' : looks[activeLook].name + ' filter preview');
   });
@@ -352,6 +362,7 @@ for (const mode of ['simple', 'advanced']) {
 
 function selectLook(key) {
   activeLook=key;
+  compareRange.value = 0;
   slot.value = defaultSlots[key] || 'vtg1';
   pick('#resume').hidden=!looks.custom || key==='custom';
   pick('#resume-match').hidden=!looks.matched || key==='matched';
@@ -427,49 +438,88 @@ async function decodeReference(file) {
   }
 }
 
-const recreateDialog = pick('#recreate-dialog');
 const referenceInput = pick('#look-reference');
-const recreateButton = pick('#recreate-run');
 const recreateStatus = pick('#recreate-status');
-let recreating = false;
+const referenceCanvas = pick('#reference-preview');
+let referenceSample;
+let referenceVersion = 0;
 
-pick('#recreate-open').onclick = () => recreateDialog.showModal();
+function drawReference(image, values) {
+  const scale = Math.min(1, 900 / Math.max(image.naturalWidth, image.naturalHeight));
+  referenceCanvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  referenceCanvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const canvasContext = referenceCanvas.getContext('2d', {willReadFrequently: true});
+  canvasContext.drawImage(image, 0, 0, referenceCanvas.width, referenceCanvas.height);
+  if (values) {
+    const original = canvasContext.getImageData(0, 0, referenceCanvas.width, referenceCanvas.height);
+    const result = canvasContext.createImageData(original.width, original.height);
+    renderLook(original.data, result.data, values);
+    canvasContext.putImageData(result, 0, 0);
+  }
+  referenceSample = sampleReference(referenceCanvas, 40, 40);
+  referenceCanvas.hidden = false;
+  pick('#reference-empty').hidden = true;
+  pick('#change-reference').hidden = false;
+  pick('#rematch').hidden = false;
+}
+
+function applyReference() {
+  if (!referenceSample || !lookSample) return;
+  const values = recreateLook(lookSample, referenceSample);
+  looks.matched = {
+    name: 'Recreated look',
+    description: 'An approximate match for color and contrast. Fine-tune it on your photo.',
+    values,
+  };
+  drafts.matched = {...values};
+  const currentSlot = slot.value;
+  selectLook('matched');
+  slot.value = currentSlot;
+  syncInstall();
+  pick('#simple-mode').click();
+}
+
+function openReferencePicker() {
+  referenceInput.click();
+}
+pick('#recreate-open').onclick = openReferencePicker;
+pick('#change-reference').onclick = openReferencePicker;
+pick('#rematch').onclick = applyReference;
 pick('#open-pair').onclick = () => {
-  recreateDialog.close();
   browserDialog.querySelector('.match-panel').open = true;
   browserDialog.showModal();
 };
-referenceInput.addEventListener('change', () => {
-  recreateButton.disabled = recreating || !referenceInput.files.length;
-  recreateStatus.textContent = '';
-});
-recreateButton.addEventListener('click', async () => {
-  const file = referenceInput.files[0];
-  const source = lookSample;
-  if (!file || !source || recreating) return;
-  recreating = true;
-  recreateButton.disabled = true;
-  recreateStatus.textContent = 'Making your look…';
+pick('#sample-reference').onclick = async () => {
+  const version = ++referenceVersion;
   try {
-    const reference = await decodeReference(file);
-    if (file !== referenceInput.files[0] || source !== lookSample || !recreateDialog.open) return;
-    const values = recreateLook(source, sampleReference(reference, 40, 40));
-    looks.matched = {
-      name: 'Recreated look',
-      description: 'Inspired by your reference photo. Adjust Light, Warmth, or Color to make it yours.',
-      values,
-    };
-    drafts.matched = {...values};
-    selectLook('matched');
-    pick('#simple-mode').click();
-    recreateDialog.close();
-    pick('#view-label').scrollIntoView({block: 'nearest'});
+    const image = new Image();
+    image.src = demoSource;
+    await image.decode();
+    if (version !== referenceVersion) return;
+    drawReference(image, library.sun.values);
+    pick('#reference-name').textContent = 'Example · Sun Print';
     recreateStatus.textContent = '';
+    applyReference();
   } catch {
-    recreateStatus.textContent = 'Couldn’t open that reference. Try a JPEG or PNG.';
+    if (version === referenceVersion) recreateStatus.textContent = 'Couldn’t load the example image.';
+  }
+};
+referenceInput.addEventListener('change', async () => {
+  const file = referenceInput.files[0];
+  if (!file) return;
+  const version = ++referenceVersion;
+  recreateStatus.textContent = 'Reading reference photo…';
+  try {
+    const image = await decodeReference(file);
+    if (version !== referenceVersion) return;
+    drawReference(image);
+    pick('#reference-name').textContent = file.name;
+    recreateStatus.textContent = '';
+    applyReference();
+  } catch {
+    if (version === referenceVersion) recreateStatus.textContent = 'Couldn’t open that photo. Try a JPEG or PNG.';
   } finally {
-    recreating = false;
-    recreateButton.disabled = !referenceInput.files.length;
+    if (version === referenceVersion) referenceInput.value = '';
   }
 });
 
@@ -569,6 +619,7 @@ async function loadPhoto(source, label, demo = false) {
     original = context.getImageData(0, 0, preview.width, preview.height);
     filtered = context.createImageData(preview.width, preview.height);
     lookSample = sampleReference(image, 40, 40);
+    if (referenceSample && !looks.matched) applyReference();
     makeContactSheet(image);
     pick('#photo-name').textContent = label;
     pick('#photo-name').title = label;
@@ -696,7 +747,12 @@ async function installFile(chooseDrive = false) {
 for (const button of lookButtons) button.addEventListener('click', () => selectLook(button.dataset.look));
 
 toggle.addEventListener('click', () => {
+  compareRange.value = 0;
   toggle.setAttribute('aria-pressed', toggle.getAttribute('aria-pressed') !== 'true');
+  paint();
+});
+compareRange.addEventListener('input', () => {
+  toggle.setAttribute('aria-pressed', 'false');
   paint();
 });
 pick('#open-photo').addEventListener('click', () => file.click());
