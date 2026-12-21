@@ -1,10 +1,12 @@
 # Afterglow
 
-A small, open-source filter studio for the Camp Snap Pro. Start with Everyday
-(Vintage 1), After Hours (Vintage 2), B&W or Neutral. Tune brightness, contrast,
-saturation, hue and RGB gains. Compare with a local portrait. Each preset keeps
-its edits until reload. Import a seven-field CS Pro .flt file to refine it after
-shooting. Double-click a slider to restore its preset value.
+Afterglow turns the color and contrast of a film reference photo into a filter
+you can load onto a Camp Snap Pro. It runs locally in your browser.
+
+Choose **Add reference photo** to create a filter automatically. Preview it on
+the sample portrait or open a Standard-mode JPEG from your camera to see how
+the look transfers. Use **Install on camera** or download the selected slot's
+`.flt` file when you're ready.
 
 These are original starting points. Test with the same person at the same
 distance in Standard and each custom slot, first without flash and then with
@@ -20,7 +22,7 @@ Simple mode has Light, Warmth, and Color. Advanced shows all seven exported
 settings. Both update the same filter. Browse looks previews original recipes
 on the current photo.
 
-For a reference match, supply an original and a graded copy with the same
+For a closer match when you have a before and after, supply an original and a graded copy with the same
 crop and dimensions. The fitter downsamples both, tries a fixed sequence of
 integer adjustments from several starting recipes, and picks the smallest
 sampled RGB error. Use the result as a starting point. The Pro settings can
@@ -34,7 +36,7 @@ python3 -m http.server 8765 --directory public
 ```
 
 Open http://localhost:8765. The app has no package dependencies, uploads, or
-server-side processing. Vercel serves the static files in `public/`.
+server-side processing.
 
 ## Install a filter
 
