@@ -96,3 +96,8 @@ main{display:block;margin:16px 0 28px}figure{position:static;margin-bottom:24px}
 .match-panel label,.match-panel input{display:block;margin:6px 0}
 .match-panel button:disabled{opacity:.5;cursor:default}
 #match-use,.shop-link{text-decoration:underline;text-underline-offset:3px}
+#recreate-open{margin:0 0 17px}
+.reference-file{display:block;margin-bottom:7px;font-weight:500}
+#look-reference{padding:9px;border:1px solid var(--rule)}
+#recreate-run:disabled{opacity:.5;cursor:default}
+.text-link{text-decoration:underline;text-underline-offset:3px;font-size:14px}

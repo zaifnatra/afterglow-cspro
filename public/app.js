@@ -156,6 +156,97 @@ function fitLook(source, reference) {
   return {values: best, before: Math.sqrt(baseline / channels), after: Math.sqrt(bestScore / channels)};
 }
 
+// Compare overall tone and color. The reference may depict a different scene.
+function summarizeLook(pixels) {
+  const histogram = new Uint32Array(256);
+  let chroma = 0;
+  let redCast = 0;
+  let greenCast = 0;
+  let neutralCount = 0;
+  const count = pixels.length / 4;
+  for (let i = 0; i < pixels.length; i += 4) {
+    const [red, green, blue] = [pixels[i], pixels[i + 1], pixels[i + 2]];
+    const light = Math.round((77 * red + 150 * green + 29 * blue) / 256);
+    const spread = Math.max(red, green, blue) - Math.min(red, green, blue);
+    histogram[light]++;
+    chroma += spread;
+    if (light >= 45 && light <= 225 && spread <= 38) {
+      redCast += red - blue;
+      greenCast += green - (red + blue) / 2;
+      neutralCount++;
+    }
+  }
+  function percentile(fraction) {
+    let accumulated = 0;
+    for (let light = 0; light < histogram.length; light++) {
+      accumulated += histogram[light];
+      if (accumulated >= fraction * count) return light;
+    }
+    return 255;
+  }
+  const middle = percentile(.5);
+  return {
+    middle,
+    depth: percentile(.9) - percentile(.1),
+    color: chroma / count,
+    warmth: redCast / Math.max(neutralCount, 1),
+    tint: greenCast / Math.max(neutralCount, 1),
+    neutralShare: neutralCount / count,
+  };
+}
+
+function recreateLook(source, reference) {
+  const target = summarizeLook(reference);
+  const originalLook = summarizeLook(source);
+  const monochrome = target.color < 3;
+  // Limit how much differences in scene content can change the filter.
+  const changes = {
+    lum: [-32, 40, .04],
+    contrast: [-38, 54, .025],
+    sat: [-38, 28, .04],
+    rgain: [-24, 24, .08],
+    ggain: [-20, 20, .1],
+    bgain: [-24, 24, .08],
+  };
+  if (monochrome) delete changes.sat;
+  const output = new Uint8ClampedArray(source.length);
+  const weight = Math.min(1, 3 * Math.min(target.neutralShare, originalLook.neutralShare));
+  const score = settings => {
+    renderLook(source, output, settings);
+    const result = summarizeLook(output);
+    let penalty = 0;
+    for (const [key, [, , cost]] of Object.entries(changes)) penalty += cost * settings[key] ** 2;
+    return .35 * (result.middle - target.middle) ** 2 +
+      .5 * (result.depth - target.depth) ** 2 +
+      1.4 * (result.color - target.color) ** 2 +
+      weight * (.8 * (result.warmth - target.warmth) ** 2 + .6 * (result.tint - target.tint) ** 2) +
+      penalty;
+  };
+
+  let best = {...looks.blank.values, sat: monochrome ? -100 : 0};
+  let bestScore = score(best);
+  for (const step of [16, 8, 4, 2, 1]) {
+    for (let pass = 0; pass < 4; pass++) {
+      let next = best;
+      for (const [key, [min, max]] of Object.entries(changes)) {
+        for (const direction of [-1, 1]) {
+          const value = Math.max(min, Math.min(max, best[key] + direction * step));
+          if (value === best[key]) continue;
+          const candidate = {...best, [key]: value};
+          const candidateScore = score(candidate);
+          if (candidateScore < bestScore) {
+            next = candidate;
+            bestScore = candidateScore;
+          }
+        }
+      }
+      if (next === best) break;
+      best = next;
+    }
+  }
+  return best;
+}
+
 const pick = (selector) => document.querySelector(selector);
 const lookButtons = [...document.querySelectorAll('[data-look]')];
 const stage = pick('#stage');
@@ -176,6 +267,7 @@ const guideDialog = pick('#guide-dialog');
 
 let activeLook = 'window';
 let original;
+let lookSample;
 let filtered;
 let animation;
 let loadVersion = 0;
@@ -335,6 +427,52 @@ async function decodeReference(file) {
   }
 }
 
+const recreateDialog = pick('#recreate-dialog');
+const referenceInput = pick('#look-reference');
+const recreateButton = pick('#recreate-run');
+const recreateStatus = pick('#recreate-status');
+let recreating = false;
+
+pick('#recreate-open').onclick = () => recreateDialog.showModal();
+pick('#open-pair').onclick = () => {
+  recreateDialog.close();
+  browserDialog.querySelector('.match-panel').open = true;
+  browserDialog.showModal();
+};
+referenceInput.addEventListener('change', () => {
+  recreateButton.disabled = recreating || !referenceInput.files.length;
+  recreateStatus.textContent = '';
+});
+recreateButton.addEventListener('click', async () => {
+  const file = referenceInput.files[0];
+  const source = lookSample;
+  if (!file || !source || recreating) return;
+  recreating = true;
+  recreateButton.disabled = true;
+  recreateStatus.textContent = 'Making your look…';
+  try {
+    const reference = await decodeReference(file);
+    if (file !== referenceInput.files[0] || source !== lookSample || !recreateDialog.open) return;
+    const values = recreateLook(source, sampleReference(reference, 40, 40));
+    looks.matched = {
+      name: 'Recreated look',
+      description: 'Inspired by your reference photo. Adjust Light, Warmth, or Color to make it yours.',
+      values,
+    };
+    drafts.matched = {...values};
+    selectLook('matched');
+    pick('#simple-mode').click();
+    recreateDialog.close();
+    pick('#view-label').scrollIntoView({block: 'nearest'});
+    recreateStatus.textContent = '';
+  } catch {
+    recreateStatus.textContent = 'Couldn’t open that reference. Try a JPEG or PNG.';
+  } finally {
+    recreating = false;
+    recreateButton.disabled = !referenceInput.files.length;
+  }
+});
+
 function sampleReference(image, width, height) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
@@ -430,6 +568,7 @@ async function loadPhoto(source, label, demo = false) {
     context.drawImage(image, 0, 0, preview.width, preview.height);
     original = context.getImageData(0, 0, preview.width, preview.height);
     filtered = context.createImageData(preview.width, preview.height);
+    lookSample = sampleReference(image, 40, 40);
     makeContactSheet(image);
     pick('#photo-name').textContent = label;
     pick('#photo-name').title = label;

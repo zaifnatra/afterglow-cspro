@@ -7,8 +7,8 @@
   <meta name="theme-color" content="#faf9f6">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
   <title>Afterglow — Camp Snap Pro Filter Studio</title>
-  <link rel="stylesheet" href="./style.css?v=5">
-  <script src="./app.js?v=5" defer></script>
+  <link rel="stylesheet" href="./style.css?v=6">
+  <script src="./app.js?v=6" defer></script>
 </head>
 <body>
 <header><h1><span class="sun" aria-hidden="true"></span>Afterglow</h1><span class="sub">Camp Snap Pro<br>Filter Studio</span>
@@ -21,6 +21,7 @@
 <p role="status" id="photo-status"></p>
 </figure>
 <section>
+<button class="primary" id="recreate-open">Recreate a look <span>↗</span></button>
 <div class="line"><h2>Presets</h2><div class="preset-actions"><button id="browse">Browse looks</button><button id="import">↑ Import .flt</button></div><input hidden type="file" id="filter-file" accept=".flt"></div>
 <div class="looks"><button data-look="window"><canvas width="260" height="170" aria-hidden="true"></canvas>Everyday</button><button data-look="flash"><canvas width="260" height="170" aria-hidden="true"></canvas>After Hours</button><button data-look="mono"><canvas width="260" height="170" aria-hidden="true"></canvas>B&W</button><button data-look="blank"><canvas width="260" height="170" aria-hidden="true"></canvas>Neutral</button></div>
 <button id="resume" hidden>Resume imported filter</button><button id="resume-match" hidden>Resume matched look</button><p id="look-note" aria-live="polite"></p><p id="error" role="alert"></p>
@@ -51,6 +52,18 @@
 </div>
 </section></main>
 <footer><span>Photos stay on your device.</span><a href="https://github.com/zaifnatra/afterglow-cspro">Source ↗</a></footer>
+  <dialog id="recreate-dialog" aria-labelledby="recreate-title">
+    <div class="modal-head">
+      <h2 id="recreate-title">Recreate a look</h2>
+      <button class="close" data-close aria-label="Close Recreate a look">×</button>
+    </div>
+    <p>Choose a photo whose colors and mood you like. We’ll use it to make a filter and preview it on your current photo.</p>
+    <label class="reference-file" for="look-reference">Reference photo</label>
+    <input type="file" id="look-reference" accept="image/*">
+    <button class="primary" id="recreate-run" disabled>Make this look</button>
+    <p id="recreate-status" role="status"></p>
+    <button class="text-link" id="open-pair">Have the before and after? Match both.</button>
+  </dialog>
   <dialog id="look-browser" aria-labelledby="browser-title">
     <div class="modal-head"><h2 id="browser-title">Browse looks</h2><button class="close" data-close aria-label="Close look browser">×</button></div>
     <p>Original Camp Snap Pro recipes, previewed on your current photo.</p>
